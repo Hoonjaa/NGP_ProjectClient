@@ -390,6 +390,23 @@ bool NetworkClient::C2S_SendForwardInfo(float pitch, float yaw)
 	return true;
 }
 
+bool NetworkClient::C2S_SendReloading()
+{
+    if (!IsLoggedIn()) {
+        lastError = WSAENOTCONN;
+        return false;
+    }
+
+    C2S_Reloading packet{};
+    packet.size = static_cast<unsigned char>(sizeof(packet));
+    packet.type = C2S_RELOADING;
+    std::vector<unsigned char> bytes(sizeof(packet));
+    std::memcpy(bytes.data(), &packet, sizeof(packet));
+    outgoing.push(std::move(bytes));
+    lastError = 0;
+    return true;
+}
+
 bool NetworkClient::C2S_SendShootInfo(const glm::vec3 position, const glm::vec3 dir, short playerId)
 {
     if (!IsLoggedIn()) {
@@ -611,6 +628,17 @@ void NetworkClient::S2C_ReleaseInvincibilityInfo(const unsigned char* packet, st
 //다른 플레이어 장전 정보 받는 함수
 void NetworkClient::S2C_RecvOtherReloading(const unsigned char* packet, std::size_t packetSize)
 {
+    if (packetSize != sizeof(S2C_OtherReloading)) {
+        Fail(WSAEINVAL);
+        return;
+    }
+
+    S2C_OtherReloading reload{};
+    std::memcpy(&reload, packet, sizeof(reload));
+    if (IsLoggedIn() && vaildPlayerID(reload.player_id) &&
+        reload.player_id != localPlayerId && onOtherReloading) {
+        onOtherReloading(reload.player_id);
+    }
 }
 
 //게임 시작정보 받는 함수

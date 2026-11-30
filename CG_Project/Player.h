@@ -83,6 +83,8 @@ public:
 	glm::vec3 getMuzzlePosition() const; // 총구 위치
 	// 재장전 애니메이션 관련 함수& 변수
 	GLvoid reload();
+	bool UpdateReloadAnimation();
+	void ResetReloadAnimation();
 	bool is_reloading = false; // 재장전 중인지 여부
 	GLfloat gun_reload_angle = 0.0f; // 재장전 애니메이션 각도
 	GLfloat gun_reload_speed = 1.0f; // 재장전 애니메이션 속도

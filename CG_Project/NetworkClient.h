@@ -67,6 +67,7 @@ public:
     bool C2S_SendChatInfo(const std::string& message, short playerId = -1);
     bool C2S_SendMoveInfo(short playerId, bool w, bool a, bool s, bool d);
     bool C2S_SendForwardInfo(float pitch, float yaw);
+    bool C2S_SendReloading();
     bool C2S_SendShootInfo(const glm::vec3 position, const glm::vec3 dir, short playerId = -1);
 
     // 리시브 함수들 다 람다로 해서 Main.cpp에서 정의하는데 이것도 어캐할지 생각해볼 필요는 있을 듯.
@@ -81,6 +82,7 @@ public:
 	std::function<void(short, const float, const float)> onRespawnInfo;
 	std::function<void(short)> onInvincibilityReleaseInfo;
     std::function<void(short, const glm::vec3 pos)> onOtherShootInfoReceived;
+    std::function<void(short)> onOtherReloading;
     std::function<void(short, const unsigned int, const glm::vec3)> onBulletMoveInfoReceived;
     std::function<void(short, const unsigned int)> onBulletDeleteInfoReceived;
 

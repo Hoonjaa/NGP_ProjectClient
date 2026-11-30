@@ -59,6 +59,7 @@ bool key_w = false;
 bool key_a = false;
 bool key_s = false;
 bool key_d = false;
+bool reloadKeyDown = false;
 
 // 플레이어 바라보는 방향 관련 변수
 int centerX = 410, centerY = 400; // 화면 중앙 좌표
@@ -532,9 +533,12 @@ GLvoid Keyboard(unsigned char key, int x, int y)
 		networkClient.C2S_SendMoveInfo(player->playerID, key_w, key_a, key_s, key_d);
 		break;
 	case 'r':
-		if (player /* && networkClient.IsLoggedIn()*/) {
+		if (reloadKeyDown) break;
+		reloadKeyDown = true;
+		if (player && player->isAlive && !player->is_reloading) {
 			player->is_reloading = true;
 			player->canFire = false;
+			if (networkClient.IsLoggedIn()) networkClient.C2S_SendReloading();
 		}
 		break;
 	}
@@ -543,6 +547,7 @@ GLvoid Keyboard(unsigned char key, int x, int y)
 
 GLvoid KeyboardUp(unsigned char key, int x, int y) {
 	if (key == 13) chatEnterDown = false;
+	if (key == 'r' || key == 'R') reloadKeyDown = false;
 	switch (key) {
 	case 'w':
 		key_w = false;
@@ -673,6 +678,7 @@ GLvoid Logic(double deltaTime)
 				other->hit_time -= deltaTime;
 			};
 		}
+		if (other->isAlive) other->UpdateReloadAnimation();
 		other->Swing();
 	}
 
@@ -823,6 +829,7 @@ void SetLambdaFunctions()
 		if (player && player->playerID == playerid) {
 			player->isAlive = false;
 			player->canFire = false;
+			player->ResetReloadAnimation();
 			player->HP = 0;
 			killed = player->playerName;
 		}
@@ -831,6 +838,7 @@ void SetLambdaFunctions()
 				if (other && other->playerID == playerid) {
 					other->isAlive = false;
 					other->canFire = false;
+					other->ResetReloadAnimation();
 					other->HP = 0;
 					killed = other->playerName;
 				}
@@ -895,6 +903,15 @@ void SetLambdaFunctions()
 		for (auto* other : otherPlayer) {
 			if (other && other->playerID == playerId) {
 				other->setForwardDirection(pitch, yaw);
+				return;
+			}
+		}
+	};
+
+	networkClient.onOtherReloading = [](short playerId) {
+		for (auto* other : otherPlayer) {
+			if (other && other->playerID == playerId && other->isAlive) {
+				other->is_reloading = true;
 				return;
 			}
 		}

@@ -54,21 +54,34 @@ GLvoid Player::Swing()
 	player_Rleg->translate(glm::vec3(0.0f, -0.35f, 0.0f));
 }
 
-GLvoid Player::reload() {
-	if (is_reloading) {
-		gun_reload_angle += gun_reload_speed;
-		if (gun_reload_angle >= 20.0f) {
-			gun_reload_angle = 20.0f;
-			gun_reload_speed = -gun_reload_speed;
-		}
-		if (gun_reload_angle <= -0.01f) {
-			gun_reload_angle = 0.0f;
-			gun_reload_speed = -gun_reload_speed;
-			canFire = true; // 재장전 완료 후 발사 가능
-			bulletCount = 30; // 총알 채우기
-			is_reloading = false; // 재장전 종료
-		}
+GLvoid Player::reload()
+{
+	if (UpdateReloadAnimation()) {
+		canFire = true;
+		bulletCount = 30;
 	}
+}
+
+bool Player::UpdateReloadAnimation()
+{
+	if (!is_reloading) return false;
+
+	gun_reload_angle += gun_reload_speed;
+	if (gun_reload_angle >= 20.0f) {
+		gun_reload_angle = 20.0f;
+		gun_reload_speed = -gun_reload_speed;
+	}
+	if (gun_reload_angle > -0.01f) return false;
+
+	ResetReloadAnimation();
+	return true;
+}
+
+void Player::ResetReloadAnimation()
+{
+	gun_reload_angle = 0.0f;
+	gun_reload_speed = std::abs(gun_reload_speed);
+	is_reloading = false;
 }
 
 glm::vec3 Player::getFireDirection() const
