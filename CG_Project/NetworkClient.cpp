@@ -234,7 +234,7 @@ void NetworkClient::DispatchPacket(const unsigned char* packet, std::size_t pack
     case S2C_OTHERRELOADING:        S2C_RecvOtherReloading(packet, packetSize);     break;
     case S2C_CANTMOVE:              S2C_RecvWrongWayInfo(packet, packetSize);       break;
     case S2C_GAMESTART:             S2C_GameStart(packet, packetSize);              break;
-    case S2C_GAMEEND:               S2C_GameEnd(packet,packetSize);                 break;
+    case S2C_GAMEEND:               S2C_GameEndInfo(packet,packetSize);                 break;
     default:
         break;
     }
@@ -667,8 +667,23 @@ void NetworkClient::S2C_GameStart(const unsigned char* packet, std::size_t packe
 }
 
 //게임 종료 정보 받는 함수
-void NetworkClient::S2C_GameEnd(const unsigned char* packet, std::size_t packetSize)
+void NetworkClient::S2C_GameEndInfo(const unsigned char* packet, std::size_t packetSize)
 {
+    if (!IsLoggedIn() || packetSize != sizeof(::S2C_GameEnd)) {
+        Fail(WSAEINVAL);
+        return;
+    }
+
+    S2C_GameEnd info{};
+    std::memcpy(&info, packet, sizeof(info));
+
+    if (!vaildPlayerID(info.winner_id)) {
+        Fail(WSAEINVAL);
+        return;
+    }
+
+    info.winner_name[sizeof(info.winner_name) - 1] = '\0';
+    if (onGameEndReceived) onGameEndReceived(info.winner_id, std::string(info.winner_name));
 }
 
 //누가 어떤 플레이어를 죽였는지에 대한 정보 받는 함수

@@ -88,10 +88,12 @@ namespace {
 	enum class GameState {
 		Waiting,
 		Countdown,
-		Playing
+		Playing,
+		Finished
 	};
 	GameState gameState = GameState::Waiting;
 }
+std::string winnerName;
 using GameClock = std::chrono::steady_clock;
 GameClock::time_point countdownEndsAt{};
 GameClock::time_point gameNoticeEndsAt{};
@@ -121,6 +123,9 @@ std::string GetGameStatusText()
 
 		return "Waiting for players... (" + std::to_string(playerCount) + "/3)";
 	}
+
+	if (gameState == GameState::Finished)
+		return "WINNER : " + winnerName + "!!";
 
 	return {};
 }
@@ -198,7 +203,10 @@ void main(int argc, char** argv)										//--- 윈도우 출력하고 콜백함수 설정
 	networkClient.Connect(serverAddress.c_str(), PORT);
 	ReportNetworkStatus();
 
-	toggleViewMode(); // 초기 뷰 모드 설정
+	glutSetCursor(GLUT_CURSOR_CROSSHAIR);
+	firstMouse = true;
+	mouseWarped = true;
+	glutWarpPointer(centerX, centerY);
 	glutTimerFunc(16, TimerFunction, 1);
 	setViewPerspectiveMatrix();
 	glutDisplayFunc(drawScene);											//--- 출력 콜백 함수
@@ -1029,5 +1037,9 @@ void SetLambdaFunctions()
 		}
 
 		gameNoticeEndsAt = now + std::chrono::seconds(1);
-		};
+	};
+	networkClient.onGameEndReceived = [](short, const std::string& name) {
+		winnerName = name;
+		gameState = GameState::Finished;
+	};
 }
