@@ -85,6 +85,7 @@ public:
     std::function<void(short)> onOtherReloading;
     std::function<void(short, const unsigned int, const glm::vec3)> onBulletMoveInfoReceived;
     std::function<void(short, const unsigned int)> onBulletDeleteInfoReceived;
+    std::function<void(unsigned char)> onGameStateReceived;
 
     std::queue<std::vector<unsigned char>> outgoing;
 private:
@@ -98,6 +99,7 @@ private:
     void S2C_RecvOtherShootInfo(const unsigned char* packet, std::size_t packetSize); //다른 클라이언트들이 총을 발사했다는 정보 받는 함수
     void S2C_RecvBulletMoveInfo(const unsigned char* packet, std::size_t packetSize);
     void S2C_RecvBulletDeleteInfo(const unsigned char* packet, std::size_t packetSize);
+    void S2C_RecvGameStateInfo(const unsigned char* packet, std::size_t packetSize);
         
 	void S2C_RecvDeathInfo(const unsigned char* packet, std::size_t packetSize); //죽음 정보 받는 함수
 	void S2C_RecvRespawnInfo(const unsigned char* packet, std::size_t packetSize); //부활 정보 받는 함수

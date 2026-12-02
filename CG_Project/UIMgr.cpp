@@ -51,7 +51,7 @@ void UIMgr::Resize(GLint width, GLint height)
 	WindowHeight = std::max(1, height);
 }
 
-void UIMgr::Draw()
+void UIMgr::Draw(const std::string& gameStatusText)
 {
 	// ============= UI 렌더링 시작 =============
 	// 셰이더 프로그램 비활성화
@@ -76,6 +76,19 @@ void UIMgr::Draw()
 	DrawChat();
 	DrawKillLog();
 	DrawDebug();
+
+	if (!gameStatusText.empty()) {
+		auto* font = GLUT_BITMAP_TIMES_ROMAN_24;
+		const auto* text =
+			reinterpret_cast<const unsigned char*>(gameStatusText.c_str());
+		const int width = glutBitmapLength(font, text);
+
+		glPushAttrib(GL_CURRENT_BIT);
+		glColor3f(0.0f, 0.0f, 0.0f);
+		glWindowPos2i((WindowWidth - width) / 2, WindowHeight / 2);
+		glutBitmapString(font, text);
+		glPopAttrib();
+	}
 
 	// 깊이 테스트 다시 활성화
 	glEnable(GL_DEPTH_TEST);

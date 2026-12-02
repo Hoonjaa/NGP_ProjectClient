@@ -17,7 +17,7 @@ class UIMgr
 public:
 	UIMgr(GLuint* shaderProgramID, GLint WW = 800, GLint WH = 800, Player* p = nullptr)
 		: shaderProgramID(shaderProgramID), WindowWidth(WW), WindowHeight(WH), player(p) {}
-	void Draw();
+	void Draw(const std::string& gameStatusText);
 	void Update(float deltaTime);
 	void BeginChat();
 	void HandleChatKey(unsigned char key);

@@ -84,6 +84,46 @@ std::string loginName;
 // 스레드 함수 / 변수
 bool ThreadIsCreated = false;
 
+namespace {
+	enum class GameState {
+		Waiting,
+		Countdown,
+		Playing
+	};
+	GameState gameState = GameState::Waiting;
+}
+using GameClock = std::chrono::steady_clock;
+GameClock::time_point countdownEndsAt{};
+GameClock::time_point gameNoticeEndsAt{};
+
+std::string GetGameStatusText()
+{
+	const auto now = GameClock::now();
+
+	if (gameState == GameState::Countdown) {
+		const double remaining =
+			std::chrono::duration<double>(countdownEndsAt - now).count();
+		return std::to_string(remaining > 0.0
+			? static_cast<int>(std::ceil(remaining))
+			: 1);
+	}
+
+	if (now < gameNoticeEndsAt)
+		return gameState == GameState::Playing ? "START" : "Countdown canceled";
+
+	if (gameState == GameState::Waiting && networkClient.IsLoggedIn()) {
+		int playerCount = 1; // 본인
+
+		for (const auto* other : otherPlayer) {
+			if (other && other->playerID >= 0)
+				++playerCount;
+		}
+
+		return "Waiting for players... (" + std::to_string(playerCount) + "/3)";
+	}
+
+	return {};
+}
 
 char* filetobuf(const char* file)
 {
@@ -348,7 +388,7 @@ GLvoid drawScene()														//--- 콜백 함수: 그리기 콜백 함수
 	glUseProgram(0);
 	
 	// 투영 및 모델뷰 행렬을 2D 모드로 전환
-	uiMgr->Draw();
+	uiMgr->Draw(GetGameStatusText());
 
 	glutSwapBuffers();
 }
@@ -437,7 +477,7 @@ GLvoid Mouse(int button, int state, int x, int y) {
 	GLfloat gl_x, gl_y;
 	Win_to_GL_mouse(x, y, gl_x, gl_y);
 	if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN /* && networkClient.IsLoggedIn()*/) {
-		if (player && player->canFire && player->bulletCount > 0) {
+		if (player && player->canFire && player->bulletCount > 0 && gameState == GameState::Playing) {
 			// 총구 위치에서 총알 생성
 			glm::vec3 muzzlePos = player->getMuzzlePosition();
 			glm::vec3 fireDir = player->getFireDirection();
@@ -974,4 +1014,20 @@ void SetLambdaFunctions()
 		delete* it;
 		bullets.erase(it);
 	};
+
+	networkClient.onGameStateReceived = [](unsigned char state) {
+		const auto nextState = static_cast<GameState>(state);
+		if (nextState == gameState)
+			return;
+
+		gameState = nextState;
+		const auto now = GameClock::now();
+
+		if (gameState == GameState::Countdown) {
+			countdownEndsAt = now + std::chrono::seconds(3);
+			return;
+		}
+
+		gameNoticeEndsAt = now + std::chrono::seconds(1);
+		};
 }
