@@ -45,6 +45,18 @@ void UIMgr::AddChatMessage(const std::string& message)
 	chatMessages.push_back(message);
 }
 
+void UIMgr::SetRestartVote(int votes, int requiredVotes)
+{
+	restartVoteLine = "Restart Vote (" + std::to_string(votes) + "/" +
+		std::to_string(requiredVotes) + ")";
+}
+
+void UIMgr::ClearRoundStatus()
+{
+	restartVoteLine.clear();
+	killLogMessages.clear();
+}
+
 void UIMgr::Resize(GLint width, GLint height)
 {
 	WindowWidth = std::max(1, width);
@@ -216,6 +228,11 @@ void UIMgr::DrawChat()
 			lineWidth += charWidth;
 		}
 		if (!line.empty()) lines.push_back(line);
+	}
+
+	if (!restartVoteLine.empty()) {
+		lines.emplace_back("Game End");
+		lines.push_back(restartVoteLine);
 	}
 
 	glColor3f(1.0f, 1.0f, 1.0f);

@@ -230,6 +230,7 @@ void NetworkClient::DispatchPacket(const unsigned char* packet, std::size_t pack
     case S2C_OTHERSHOOTINFO:        S2C_RecvOtherShootInfo(packet, packetSize);         break;
     case S2C_BULLETMOVE:            S2C_RecvBulletMoveInfo(packet, packetSize);     break;
     case S2C_BULLETDELETE:          S2C_RecvBulletDeleteInfo(packet, packetSize);   break;
+    case S2C_RESTARTVOTE:           S2C_RecvRestartVoteInfo(packet, packetSize);    break;
     case S2C_GAMESTATE:             S2C_RecvGameStateInfo(packet, packetSize);      break;
     case S2C_OTHERRELOADING:        S2C_RecvOtherReloading(packet, packetSize);     break;
     case S2C_CANTMOVE:              S2C_RecvWrongWayInfo(packet, packetSize);       break;
@@ -404,6 +405,20 @@ bool NetworkClient::C2S_SendReloading()
     std::vector<unsigned char> bytes(sizeof(packet));
     std::memcpy(bytes.data(), &packet, sizeof(packet));
     outgoing.push(std::move(bytes));
+    lastError = 0;
+    return true;
+}
+
+bool NetworkClient::C2S_SendRestartVote()
+{
+    if (!IsLoggedIn()) {
+        lastError = WSAENOTCONN;
+        return false;
+    }
+
+    const C2S_RestartVote packet{ sizeof(C2S_RestartVote), C2S_RESTARTVOTE };
+    const auto* begin = reinterpret_cast<const unsigned char*>(&packet);
+    outgoing.emplace(begin, begin + sizeof(packet));
     lastError = 0;
     return true;
 }
@@ -606,6 +621,24 @@ void NetworkClient::S2C_RecvGameStateInfo(
     if (IsLoggedIn() && onGameStateReceived) onGameStateReceived(info.state);
 }
 
+void NetworkClient::S2C_RecvRestartVoteInfo(
+    const unsigned char* packet, std::size_t packetSize)
+{
+    if (!IsLoggedIn() || packetSize != sizeof(S2C_RestartVote)) {
+        Fail(WSAEINVAL);
+        return;
+    }
+
+    S2C_RestartVote info{};
+    std::memcpy(&info, packet, sizeof(info));
+    if (info.requiredVotes == 0 || info.votes > info.requiredVotes) {
+        Fail(WSAEINVAL);
+        return;
+    }
+
+    if (onRestartVoteReceived) onRestartVoteReceived(info.votes, info.requiredVotes);
+}
+
 void NetworkClient::S2C_RecvDeathInfo(const unsigned char* packet, std::size_t packetSize)
 {
     if (packetSize != sizeof(S2C_Death)) {
@@ -683,6 +716,7 @@ void NetworkClient::S2C_GameEndInfo(const unsigned char* packet, std::size_t pac
     }
 
     info.winner_name[sizeof(info.winner_name) - 1] = '\0';
+    hasQueuedForward = false;
     if (onGameEndReceived) onGameEndReceived(info.winner_id, std::string(info.winner_name));
 }
 

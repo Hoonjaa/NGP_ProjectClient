@@ -84,6 +84,25 @@ void Player::ResetReloadAnimation()
 	is_reloading = false;
 }
 
+void Player::ResetForNewRound()
+{
+	ResetReloadAnimation();
+	isAlive = true;
+	canFire = true;
+	HP = MAX_PLAYER_HP;
+	bulletCount = 30;
+	invincible = false;
+	hit_time = 0.0f;
+	cnt_kill = cnt_death = 0;
+	is_Moving = false;
+	prevPosition = getPosition();
+	swingAngle = 0.0f;
+
+	for (auto* bullet : bullets)
+		delete bullet;
+	bullets.clear();
+}
+
 glm::vec3 Player::getFireDirection() const
 {
 	if (player_body && player_body->getObject()) {

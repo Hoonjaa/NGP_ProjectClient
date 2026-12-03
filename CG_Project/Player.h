@@ -85,6 +85,7 @@ public:
 	GLvoid reload();
 	bool UpdateReloadAnimation();
 	void ResetReloadAnimation();
+	void ResetForNewRound();
 	bool is_reloading = false; // 재장전 중인지 여부
 	GLfloat gun_reload_angle = 0.0f; // 재장전 애니메이션 각도
 	GLfloat gun_reload_speed = 1.0f; // 재장전 애니메이션 속도

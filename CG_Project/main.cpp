@@ -92,6 +92,7 @@ namespace {
 		Finished
 	};
 	GameState gameState = GameState::Waiting;
+	bool restartVoteSent = false;
 }
 std::string winnerName;
 using GameClock = std::chrono::steady_clock;
@@ -110,6 +111,9 @@ std::string GetGameStatusText()
 			: 1);
 	}
 
+	if (gameState == GameState::Finished)
+		return "WINNER : " + winnerName + "!!";
+
 	if (now < gameNoticeEndsAt)
 		return gameState == GameState::Playing ? "START" : "Countdown canceled";
 
@@ -123,9 +127,6 @@ std::string GetGameStatusText()
 
 		return "Waiting for players... (" + std::to_string(playerCount) + "/3)";
 	}
-
-	if (gameState == GameState::Finished)
-		return "WINNER : " + winnerName + "!!";
 
 	return {};
 }
@@ -566,22 +567,31 @@ GLvoid Keyboard(unsigned char key, int x, int y)
 		break;
 	case 'w':
 		key_w = true;
-		networkClient.C2S_SendMoveInfo(player->playerID, key_w, key_a, key_s, key_d);
+		if (player && gameState != GameState::Finished)
+			networkClient.C2S_SendMoveInfo(player->playerID, key_w, key_a, key_s, key_d);
 		break;
 	case 'a':
 		key_a = true;
-		networkClient.C2S_SendMoveInfo(player->playerID, key_w, key_a, key_s, key_d);
+		if (player && gameState != GameState::Finished)
+			networkClient.C2S_SendMoveInfo(player->playerID, key_w, key_a, key_s, key_d);
 		break;
 	case 's':
 		key_s = true;
-		networkClient.C2S_SendMoveInfo(player->playerID, key_w, key_a, key_s, key_d);
+		if (player && gameState != GameState::Finished)
+			networkClient.C2S_SendMoveInfo(player->playerID, key_w, key_a, key_s, key_d);
 		break;
 	case 'd':
 		key_d = true;
-		networkClient.C2S_SendMoveInfo(player->playerID, key_w, key_a, key_s, key_d);
+		if (player && gameState != GameState::Finished)
+			networkClient.C2S_SendMoveInfo(player->playerID, key_w, key_a, key_s, key_d);
+		break;
+	case 'g':
+	case 'G':
+		if (gameState == GameState::Finished && !restartVoteSent)
+			restartVoteSent = networkClient.C2S_SendRestartVote();
 		break;
 	case 'r':
-		if (reloadKeyDown) break;
+		if (reloadKeyDown || gameState == GameState::Finished) break;
 		reloadKeyDown = true;
 		if (player && player->isAlive && !player->is_reloading) {
 			player->is_reloading = true;
@@ -599,19 +609,23 @@ GLvoid KeyboardUp(unsigned char key, int x, int y) {
 	switch (key) {
 	case 'w':
 		key_w = false;
-		networkClient.C2S_SendMoveInfo(player->playerID, key_w, key_a, key_s, key_d);
+		if (player && gameState != GameState::Finished)
+			networkClient.C2S_SendMoveInfo(player->playerID, key_w, key_a, key_s, key_d);
 		break;
 	case 'a':
 		key_a = false;
-		networkClient.C2S_SendMoveInfo(player->playerID, key_w, key_a, key_s, key_d);
+		if (player && gameState != GameState::Finished)
+			networkClient.C2S_SendMoveInfo(player->playerID, key_w, key_a, key_s, key_d);
 		break;
 	case 's':
 		key_s = false;
-		networkClient.C2S_SendMoveInfo(player->playerID, key_w, key_a, key_s, key_d);
+		if (player && gameState != GameState::Finished)
+			networkClient.C2S_SendMoveInfo(player->playerID, key_w, key_a, key_s, key_d);
 		break;
 	case 'd':
 		key_d = false;
-		networkClient.C2S_SendMoveInfo(player->playerID, key_w, key_a, key_s, key_d);
+		if (player && gameState != GameState::Finished)
+			networkClient.C2S_SendMoveInfo(player->playerID, key_w, key_a, key_s, key_d);
 		break;
 	}
 	glutPostRedisplay();
@@ -697,7 +711,7 @@ GLvoid Logic(double deltaTime)
 	if (player&& player->isAlive ) {
 		if (!uiMgr || !uiMgr->IsChatting() && player->isAlive) {
 			// player->processMovement(key_w, key_a, key_s, key_d);
-			if (player->isFirstPersonMode()) {
+			if (gameState != GameState::Finished && player->isFirstPersonMode()) {
 				const glm::vec3 dir = player->getFireDirection();
 				const float pitch = std::atan2(dir.y, std::hypot(dir.x, dir.z));
 				const float yaw = std::atan2(dir.z, dir.x);
@@ -1028,8 +1042,20 @@ void SetLambdaFunctions()
 		if (nextState == gameState)
 			return;
 
+		const bool restarting = gameState == GameState::Finished && nextState == GameState::Countdown;
 		gameState = nextState;
 		const auto now = GameClock::now();
+
+		if (restarting) {
+			winnerName.clear();
+			restartVoteSent = false;
+			key_w = key_a = key_s = key_d = false;
+			if (player) player->ResetForNewRound();
+			for (auto* other : otherPlayer) {
+				if (other) other->ResetForNewRound();
+			}
+			uiMgr->ClearRoundStatus();
+		}
 
 		if (gameState == GameState::Countdown) {
 			countdownEndsAt = now + std::chrono::seconds(3);
@@ -1041,5 +1067,10 @@ void SetLambdaFunctions()
 	networkClient.onGameEndReceived = [](short, const std::string& name) {
 		winnerName = name;
 		gameState = GameState::Finished;
+		restartVoteSent = false;
+	};
+	networkClient.onRestartVoteReceived = [](unsigned char votes, unsigned char requiredVotes) {
+		if (gameState == GameState::Finished)
+			uiMgr->SetRestartVote(votes, requiredVotes);
 	};
 }

@@ -25,6 +25,8 @@ public:
 	std::function<bool(const std::string&)> onChatSubmit;
 	bool IsChatting() const { return isChatting; }
 	void AddChatMessage(const std::string& message);
+	void SetRestartVote(int votes, int requiredVotes);
+	void ClearRoundStatus();
 	void AddKillLogMessage(const std::string& message, float displayTime = 5.0f) 
 	{ killLogMessages.push_back({ message, displayTime });}
 	void Resize(GLint width, GLint height);
@@ -42,6 +44,7 @@ private:
 	bool isChatting = false;
 	std::string chatInput;
 	std::vector<std::string> chatMessages;
+	std::string restartVoteLine;
 
 	std::vector<killLogEntry> killLogMessages{
 		{"Alice eliminated Bob",5},
