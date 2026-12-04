@@ -698,6 +698,11 @@ GLvoid toggleViewMode() {
 
 GLvoid MainLoop()
 {
+	if (networkClient.GetState() == NetworkClient::State::Failed) {
+		std::cout << "로그인 실패" << std::endl;
+		glutLeaveMainLoop();
+		return;
+	}
 	const auto previousState = networkClient.GetState();
 	networkClient.Update();
 	if (networkClient.GetState() != previousState) ReportNetworkStatus();
@@ -930,6 +935,8 @@ void SetLambdaFunctions()
 			player->canFire = true;
 			player->hit_time = 0.0f;
 			player->HP = 200;
+			player->bulletCount = 30;
+			player->ResetReloadAnimation();
 			player->SetPosition(glm::vec3(x, player->getPosition().y, z));
 		}
 		else {
