@@ -220,7 +220,6 @@ void NetworkClient::DispatchPacket(const unsigned char* packet, std::size_t pack
     case S2C_OTHERLOGIN:            S2C_RecvOtherLogin(packet, packetSize);         break;
     case S2C_OTHERLOGOUT:           S2C_RecvOtherLogout(packet, packetSize);        break;
     case S2C_CHAT:                  S2C_RecvChatInfo(packet, packetSize);           break;
-    case S2C_KILLLOG:               S2C_RecvKilllog(packet, packetSize);            break;
     case S2C_HITINFO:               S2C_RecvPlayerHPInfo(packet,packetSize);        break;
 	case S2C_DEATH:                 S2C_RecvDeathInfo(packet, packetSize);    break;
 	case S2C_REASPAWN:              S2C_RecvRespawnInfo(packet, packetSize);    break;
@@ -233,7 +232,6 @@ void NetworkClient::DispatchPacket(const unsigned char* packet, std::size_t pack
     case S2C_RESTARTVOTE:           S2C_RecvRestartVoteInfo(packet, packetSize);    break;
     case S2C_GAMESTATE:             S2C_RecvGameStateInfo(packet, packetSize);      break;
     case S2C_OTHERRELOADING:        S2C_RecvOtherReloading(packet, packetSize);     break;
-    case S2C_CANTMOVE:              S2C_RecvWrongWayInfo(packet, packetSize);       break;
     case S2C_GAMESTART:             S2C_GameStart(packet, packetSize);              break;
     case S2C_GAMEEND:               S2C_GameEndInfo(packet,packetSize);                 break;
     default:
