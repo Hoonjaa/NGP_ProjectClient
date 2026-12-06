@@ -111,7 +111,5 @@ private:
 
     void S2C_RecvOtherReloading(const unsigned char* packet, std::size_t packetSize); //다른 플레이어 장전 정보 받는 함수
     void S2C_RecvForward(const unsigned char* packet, std::size_t packetSize); //플레이어 방향벡터 정보 받는 함수
-    void S2C_GameStart(const unsigned char* packet, std::size_t packetSize); //게임 시작정보 받는 함수
     void S2C_GameEndInfo(const unsigned char* packet, std::size_t packetSize); //게임 종료 정보 받는 함수
-    void S2C_RecvKilllog(const unsigned char* packet, std::size_t packetSize); //누가 어떤 플레이어를 죽였는지에 대한 정보 받는 함수
 };

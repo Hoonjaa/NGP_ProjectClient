@@ -232,7 +232,6 @@ void NetworkClient::DispatchPacket(const unsigned char* packet, std::size_t pack
     case S2C_RESTARTVOTE:           S2C_RecvRestartVoteInfo(packet, packetSize);    break;
     case S2C_GAMESTATE:             S2C_RecvGameStateInfo(packet, packetSize);      break;
     case S2C_OTHERRELOADING:        S2C_RecvOtherReloading(packet, packetSize);     break;
-    case S2C_GAMESTART:             S2C_GameStart(packet, packetSize);              break;
     case S2C_GAMEEND:               S2C_GameEndInfo(packet,packetSize);                 break;
     default:
         break;
@@ -692,11 +691,6 @@ void NetworkClient::S2C_RecvOtherReloading(const unsigned char* packet, std::siz
     }
 }
 
-//게임 시작정보 받는 함수
-void NetworkClient::S2C_GameStart(const unsigned char* packet, std::size_t packetSize)
-{
-}
-
 //게임 종료 정보 받는 함수
 void NetworkClient::S2C_GameEndInfo(const unsigned char* packet, std::size_t packetSize)
 {
@@ -716,9 +710,4 @@ void NetworkClient::S2C_GameEndInfo(const unsigned char* packet, std::size_t pac
     info.winner_name[sizeof(info.winner_name) - 1] = '\0';
     hasQueuedForward = false;
     if (onGameEndReceived) onGameEndReceived(info.winner_id, std::string(info.winner_name));
-}
-
-//누가 어떤 플레이어를 죽였는지에 대한 정보 받는 함수
-void NetworkClient::S2C_RecvKilllog(const unsigned char* packet, std::size_t packetSize)
-{
 }
