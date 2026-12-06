@@ -531,11 +531,6 @@ void NetworkClient::S2C_RecvPlayerHPInfo(const unsigned char* packet, std::size_
 	if (onHitInfo) onHitInfo(hitinfo.playerID, hitinfo.HP);
 }
 
-//잘못된 이동에 대한 정보를 받는 함수
-void NetworkClient::S2C_RecvWrongWayInfo(const unsigned char* packet, std::size_t packetSize)
-{
-}
-
 //다른 클라이언트들의 움직임 정보 받는 함수
 void NetworkClient::S2C_RecvPlayerMoveInfo(const unsigned char* packet, std::size_t packetSize)
 {

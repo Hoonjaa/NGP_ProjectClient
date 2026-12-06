@@ -108,13 +108,6 @@ struct S2C_Chat {	//S2C_CHAT
 	char msg[MAX_CHAT_MSG_LEN]; // 채팅 메시지
 };
 
-struct S2C_KillLog {	//S2C_KILLLOG 
-	unsigned char size;
-	PACKET_TYPE   type;
-	short killer_id;		// 킬한 플레이어 ID
-	short victim_id;		// 죽은 플레이어 ID
-};
-
 struct S2C_HitInfo {	//S2C_HITINFO
 	unsigned char size;
 	PACKET_TYPE   type;
